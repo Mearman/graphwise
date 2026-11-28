@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/Mearman/graphwise/compare/v1.12.5...v1.13.0) (2026-11-28)
+
+### Features
+
+* **exploration:** add uniformFraction for uniform-then-priority hybrids ([2110862](https://github.com/Mearman/graphwise/commit/2110862fa4c1b062759c113d236e47d0b248b39e))
+
 ## [1.12.5](https://github.com/Mearman/graphwise/compare/v1.12.4...v1.12.5) (2026-10-29)
 
 ### Documentation
