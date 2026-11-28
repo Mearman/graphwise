@@ -43,6 +43,16 @@ function degreePriority<N extends NodeData, E extends EdgeData>(
 }
 
 /**
+ * Standard BFS priority: the discovery iteration (FIFO). It is standard BFS's priority and the uniform phase of a uniform-then-priority hybrid (`uniformFraction`).
+ */
+export function bfsPriority<N extends NodeData, E extends EdgeData>(
+	_nodeId: NodeId,
+	context: PriorityContext<N, E>,
+): number {
+	return context.iteration;
+}
+
+/**
  * Generator core of the BASE exploration algorithm.
  *
  * Yields GraphOp objects to request graph data, allowing the caller to
@@ -76,7 +86,24 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 		priority = degreePriority,
 		batchPriority,
 		debug = false,
+		uniformFraction = 0,
 	} = config ?? {};
+
+	if (!(uniformFraction >= 0 && uniformFraction <= 1)) {
+		throw new RangeError(
+			`uniformFraction must lie in [0, 1], got ${String(uniformFraction)}`,
+		);
+	}
+	if (uniformFraction > 0 && maxNodes <= 0) {
+		throw new RangeError(
+			"uniformFraction above 0 needs a positive maxNodes: the uniform phase is a fraction of the node budget",
+		);
+	}
+	// The uniform phase lasts until this many nodes are visited (the measure maxNodes limits); at uniformFraction 1 it is the whole budget, so the limit ends the run before any switch.
+	const uniformUntil = Math.floor(uniformFraction * maxNodes);
+	let uniformPhase = uniformUntil > 0;
+	const scoreNode = (nodeId: NodeId, context: PriorityContext<N, E>): number =>
+		uniformPhase ? bfsPriority(nodeId, context) : priority(nodeId, context);
 
 	if (seeds.length === 0) {
 		return emptyResult("base", startTime);
@@ -119,7 +146,7 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 			graphRef,
 		);
 
-		const seedPriority = priority(seedNode, context);
+		const seedPriority = scoreNode(seedNode, context);
 		queues[i]?.push(
 			{
 				nodeId: seedNode,
@@ -149,6 +176,56 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 		if (!check.shouldContinue) {
 			termination = check.termination;
 			break;
+		}
+
+		if (uniformPhase && allVisited.size >= uniformUntil) {
+			// Switch to the configured priority: re-score every queued node with it.
+			uniformPhase = false;
+			for (let i = 0; i < numFrontiers; i++) {
+				const frontierQueue = queues[i];
+				if (frontierQueue === undefined) continue;
+				const queued: QueueEntry[] = [];
+				for (
+					let popped = frontierQueue.pop();
+					popped !== undefined;
+					popped = frontierQueue.pop()
+				) {
+					queued.push(popped.item);
+				}
+				if (batchPriority) {
+					const priorities = batchPriority(
+						queued.map((item) => item.nodeId),
+						{
+							graph: graphRef ?? makeNoGraphSentinel<N, E>(),
+							visited: allVisited,
+							visitedByFrontier: combinedVisited,
+							frontierId: i,
+							discoveredPaths,
+						},
+					);
+					for (const item of queued) {
+						const rescored = priorities.get(item.nodeId);
+						if (rescored !== undefined) {
+							frontierQueue.push(item, rescored);
+						}
+					}
+				} else {
+					for (const item of queued) {
+						const degree = yield* opDegree<N, E>(item.nodeId);
+						const context = buildPriorityContext<N, E>(
+							item.nodeId,
+							i,
+							combinedVisited,
+							allVisited,
+							discoveredPaths,
+							iterations,
+							degree,
+							graphRef,
+						);
+						frontierQueue.push(item, priority(item.nodeId, context));
+					}
+				}
+			}
 		}
 
 		// Find the frontier with the globally lowest-priority entry
@@ -256,7 +333,7 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 		}
 
 		if (unvisitedNeighbours.length > 0) {
-			if (batchPriority) {
+			if (batchPriority && !uniformPhase) {
 				// Use batch priority computation
 				const batchContext: BatchPriorityContext<N, E> = {
 					graph: graphRef ?? makeNoGraphSentinel<N, E>(),
@@ -299,7 +376,7 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 						graphRef,
 					);
 
-					const neighbourPriority = priority(neighbour, context);
+					const neighbourPriority = scoreNode(neighbour, context);
 
 					queue.push(
 						{

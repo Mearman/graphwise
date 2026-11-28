@@ -7,24 +7,10 @@
 
 import type { NodeData, EdgeData, ReadableGraph } from "../graph";
 import type { AsyncReadableGraph } from "../graph/async-interfaces";
-import type {
-	Seed,
-	ExplorationResult,
-	ExplorationConfig,
-	PriorityContext,
-} from "./types";
+import type { Seed, ExplorationResult, ExplorationConfig } from "./types";
 import { base, baseAsync } from "./base";
+import { bfsPriority } from "./base-core";
 import type { AsyncExpansionConfig } from "./base";
-
-/**
- * BFS priority: discovery iteration order (FIFO).
- */
-function bfsPriority<N extends NodeData, E extends EdgeData>(
-	_nodeId: string,
-	context: PriorityContext<N, E>,
-): number {
-	return context.iteration;
-}
 
 /**
  * Run standard BFS exploration (FIFO discovery order).
