@@ -196,6 +196,16 @@ Related to MAZE but adapts spatially (per-node) rather than temporally (per-phas
 
 ---
 
+#### Uniform-then-priority hybrids
+
+Any BASE method can spend the first part of its node budget on uniform breadth-first expansion and then continue with its own priority. Set `uniformFraction` (in [0, 1]) with a positive `maxNodes`: once `floor(uniformFraction * maxNodes)` nodes have been visited, every queued node is re-scored with the method's priority and the run continues as that method over the frontier BFS left. At 0 the run is the method itself and at 1 it is standard BFS.
+
+```typescript
+const result = sage(graph, seeds, { maxNodes: 50_000, uniformFraction: 0.5 });
+```
+
+---
+
 #### Exploration Baselines
 
 | Algorithm             | Priority Function              | Description                                |

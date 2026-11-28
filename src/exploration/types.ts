@@ -162,6 +162,12 @@ export interface ExplorationConfig<
 	readonly batchPriority?: BatchPriorityFunction<N, E>;
 	/** Batch priority function for GPU acceleration */
 	readonly batchPriorityGPU?: BatchPriorityFunction<N, E>;
+	/**
+	 * Uniform-then-priority hybrid: the fraction of `maxNodes`, in [0, 1], spent on uniform breadth-first expansion (standard BFS's discovery-order priority) before the configured priority takes over. Once `floor(uniformFraction * maxNodes)` nodes have been visited, every queued node is re-scored with the configured priority, so the method continues over the frontier the uniform phase left.
+	 *
+	 * 0 (the default) is the configured method and 1 is standard BFS. A value above 0 requires a positive `maxNodes`; a value outside [0, 1] or one without `maxNodes` throws a `RangeError`.
+	 */
+	readonly uniformFraction?: number;
 	/** Random seed for reproducibility */
 	readonly seed?: number;
 	/** Enable debug logging */
