@@ -258,3 +258,14 @@ describe("PriorityQueue", () => {
 		});
 	});
 });
+
+describe("PriorityQueue ties", () => {
+	it("pops equal priorities in insertion order", () => {
+		const queue = new PriorityQueue<string>();
+		const items = ["a", "b", "c", "d", "e", "f"];
+		for (const item of items) {
+			queue.push(item, 1);
+		}
+		expect(items.map(() => queue.pop()?.item)).toEqual(items);
+	});
+});
