@@ -1,3 +1,15 @@
+## [2.0.0](https://github.com/Mearman/graphwise/compare/v1.13.0...v2.0.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **exploration:** every exploration method built on base() can visit different nodes
+  and find different paths.
+  Pass frontierOrder: "global-minimum" for the shared-queue rule.
+
+### Features
+
+* **exploration:** take the seed frontiers in turn ([daf4b8e](https://github.com/Mearman/graphwise/commit/daf4b8ece863e9fcbbf3637f45d403b8ac3df529))
+
 ## [1.13.0](https://github.com/Mearman/graphwise/compare/v1.12.5...v1.13.0) (2026-11-28)
 
 ### Features
