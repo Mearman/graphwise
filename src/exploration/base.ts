@@ -10,7 +10,7 @@
  *   and progress callbacks)
  *
  * Key properties:
- * 1. Priority-ordered exploration — global min-priority across all frontiers
+ * 1. Priority-ordered exploration: seed frontiers take turns, each expanding its own lowest-priority node (see `FrontierOrder`)
  * 2. Frontier collision detection — path recorded when frontiers meet
  * 3. Implicit termination — halts when all queues empty
  */

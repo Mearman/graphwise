@@ -144,6 +144,16 @@ export interface ExplorationResult {
 }
 
 /**
+ * How the next frontier to expand is chosen.
+ *
+ * - `"in-turn"`: seed frontiers take turns in seed order, a frontier with nothing left being skipped, and each expands its own lowest-priority node.
+ * - `"global-minimum"`: the frontier holding the lowest priority of any queue expands next, ties by seed order. A seed whose nodes never rank lowest may never be expanded.
+ *
+ * Under either, equal priorities within a frontier are expanded in the order they were queued.
+ */
+export type FrontierOrder = "in-turn" | "global-minimum";
+
+/**
  * Configuration for exploration algorithms.
  */
 export interface ExplorationConfig<
@@ -156,6 +166,8 @@ export interface ExplorationConfig<
 	readonly maxIterations?: number;
 	/** Maximum paths to discover before stopping (0 = unlimited) */
 	readonly maxPaths?: number;
+	/** How the next frontier is chosen (default `"in-turn"`). The uniform phase of `uniformFraction` always takes turns. */
+	readonly frontierOrder?: FrontierOrder;
 	/** Custom priority function */
 	readonly priority?: PriorityFunction<N, E>;
 	/** Custom batch priority function for batch processing */

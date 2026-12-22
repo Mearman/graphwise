@@ -44,7 +44,7 @@ $$G_S = (V_S, E_S) \quad \text{where} \quad V_S = \bigcup_{v \in S} \text{Expand
 
 Three key properties:
 
-1. **Priority-ordered exploration**: the vertex with globally minimum priority $\pi(v)$ is expanded next across all frontiers
+1. **Priority-ordered exploration**: the seed frontiers take turns in seed order (an empty one is skipped), and each expands its own vertex of minimum priority $\pi(v)$, ties by the order queued. `frontierOrder: "global-minimum"` instead expands the minimum across all frontiers, under which some seeds may never be expanded
 2. **Frontier collision detection**: when a vertex is reached by multiple frontiers, the connecting path is recorded
 3. **Implicit termination**: halts when all frontier queues are empty; no depth bound or size threshold
 

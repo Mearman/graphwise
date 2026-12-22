@@ -87,6 +87,7 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 		batchPriority,
 		debug = false,
 		uniformFraction = 0,
+		frontierOrder = "in-turn",
 	} = config ?? {};
 
 	if (!(uniformFraction >= 0 && uniformFraction <= 1)) {
@@ -165,6 +166,49 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 
 	const limits: ExplorationLimits = { maxIterations, maxNodes, maxPaths };
 
+	// The frontier whose turn is next.
+	let turn = 0;
+
+	/** The next frontier in seed order with a non-empty queue, or -1 if all are empty. */
+	const selectInTurn = (): number => {
+		for (let offset = 0; offset < numFrontiers; offset++) {
+			const i = (turn + offset) % numFrontiers;
+			if (queues[i]?.isEmpty() === false) {
+				turn = (i + 1) % numFrontiers;
+				return i;
+			}
+		}
+		return -1;
+	};
+
+	/** The frontier holding the lowest priority of any queue, ties by lowest index, or -1 if all are empty. */
+	const selectGlobalMinimum = (): number => {
+		let lowestPriority = Number.POSITIVE_INFINITY;
+		let lowest = -1;
+		for (let i = 0; i < numFrontiers; i++) {
+			const peek = queues[i]?.peek();
+			if (peek !== undefined && peek.priority < lowestPriority) {
+				lowestPriority = peek.priority;
+				lowest = i;
+			}
+		}
+		return lowest;
+	};
+
+	/** Discard queued entries for nodes their frontier has since visited, so that they neither spend a turn nor decide the global minimum. */
+	const dropVisitedHeads = (): void => {
+		queues.forEach((queue, i) => {
+			for (
+				let head = queue.peek();
+				head !== undefined &&
+				visitedByFrontier[i]?.has(head.item.nodeId) === true;
+				head = queue.peek()
+			) {
+				queue.pop();
+			}
+		});
+	};
+
 	// Main exploration loop — limits are checked at the start of each iteration
 	for (;;) {
 		const check = continueExpansion(
@@ -228,20 +272,11 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 			}
 		}
 
-		// Find the frontier with the globally lowest-priority entry
-		let lowestPriority = Number.POSITIVE_INFINITY;
-		let activeFrontier = -1;
-
-		for (let i = 0; i < numFrontiers; i++) {
-			const queue = queues[i];
-			if (queue !== undefined && !queue.isEmpty()) {
-				const peek = queue.peek();
-				if (peek !== undefined && peek.priority < lowestPriority) {
-					lowestPriority = peek.priority;
-					activeFrontier = i;
-				}
-			}
-		}
+		dropVisitedHeads();
+		const activeFrontier =
+			uniformPhase || frontierOrder === "in-turn"
+				? selectInTurn()
+				: selectGlobalMinimum();
 
 		// All queues empty — exploration exhausted
 		if (activeFrontier < 0) {
@@ -257,11 +292,8 @@ export function* baseCore<N extends NodeData, E extends EdgeData>(
 
 		const { nodeId, predecessor } = entry.item;
 
-		// Skip if already visited by this frontier
 		const frontierVisited = visitedByFrontier[activeFrontier];
-		if (frontierVisited === undefined || frontierVisited.has(nodeId)) {
-			continue;
-		}
+		if (frontierVisited === undefined) break;
 
 		// Mark visited
 		frontierVisited.set(nodeId, activeFrontier);
